@@ -51,7 +51,7 @@ app.post("/api/login", wrap(async (req, res) => {
   tries.delete(key); await store.updateUser(u.id, { last_login: new Date().toISOString() }); setSession(res, u.id); res.json({ ok: true, mustChange: !!u.must_change });
 }));
 app.post("/api/logout", (req, res) => { res.clearCookie("ft", { path: "/" }); res.json({ ok: true }); });
-app.get("/api/me", wrap(async (req, res) => { const u = await who(req); if (!u) return res.status(401).json({ error: "Please sign in." }); res.json({ user: pub(u), app: { name: CFG.appName, tagline: CFG.tagline, help: CFG.help, ai: !!env.ANTHROPIC_API_KEY, storage: store.kind } }); }));
+app.get("/api/me", wrap(async (req, res) => { const u = await who(req); if (!u) return res.status(401).json({ error: "Please sign in." }); res.json({ user: pub(u), app: { name: CFG.appName, tagline: CFG.tagline, help: CFG.help, ai: !!(await aiFor(u)), storage: store.kind } }); }));
 app.post("/api/password", needUser(async (req, res) => {
   if (!await bcrypt.compare(String(req.body?.current || ""), req.user.pass_hash)) return res.status(400).json({ error: "Your current password is not right." });
   const bad = passProblem(req.body?.next); if (bad) return res.status(400).json({ error: bad });
@@ -65,39 +65,97 @@ app.put("/api/docs/:id", needUser(async (req, res) => { if (!idOk(req.params.id)
 app.patch("/api/docs/:id", needUser(async (req, res) => { if (!idOk(req.params.id)) return res.status(400).json({ error: "Bad document." }); const cur = await store.getDoc(req.user.id, req.params.id); if (!cur) return res.status(404).json({ error: "Not found." }); await store.putDoc(req.user.id, req.params.id, { ...cur, ...req.body, id: req.params.id }); res.json({ ok: true }); }));
 app.delete("/api/docs/:id", needUser(async (req, res) => { if (!idOk(req.params.id)) return res.status(400).json({ error: "Bad document." }); await store.deleteDoc(req.user.id, req.params.id); res.json({ ok: true }); }));
 
-/* ---- Claude: the key stays on the server ---- */
-app.post("/api/sample", needUser(async (req, res) => {
-  if (!env.ANTHROPIC_API_KEY) return res.status(503).json({ error: "AI is not set up yet. An admin needs to add ANTHROPIC_API_KEY in Railway.", code: "sampling_disabled" });
-  const prompt = String(req.body?.prompt || ""); if (!prompt.trim() || prompt.length > 600000) return res.status(400).json({ error: "The request was empty or too long." });
-  const n = await store.bumpUsage(req.user.id, new Date().toISOString().slice(0, 10));
-  if (n > CFG.perDay) return res.status(429).json({ error: `You reached today's limit of ${CFG.perDay} AI requests. It resets tomorrow.`, code: "rate_limited" });
+/* ---- AI: Claude or ChatGPT. Keys stay on the server, locked with SESSION_SECRET. ---- */
+const PROVIDERS = {
+  claude: { label: "Claude (Anthropic)", model: fileCfg.aiModel || "claude-sonnet-5-5", base: env.ANTHROPIC_BASE_URL || "https://api.anthropic.com", keyHint: "sk-ant-", site: "console.anthropic.com" },
+  openai: { label: "ChatGPT (OpenAI)", model: fileCfg.openaiModel || "gpt-6.2-sol", base: env.OPENAI_BASE_URL || "https://api.openai.com", keyHint: "sk-", site: "platform.openai.com" }
+};
+const encKey = crypto.createHash("sha256").update("ai-keys|" + SECRET).digest();
+const lock = (t) => { const iv = crypto.randomBytes(12); const c = crypto.createCipheriv("aes-256-gcm", encKey, iv); const e = Buffer.concat([c.update(t, "utf8"), c.final()]); return [iv, c.getAuthTag(), e].map(x => x.toString("base64url")).join("."); };
+const unlock = (s) => { try { const [iv, tag, e] = String(s).split(".").map(x => Buffer.from(x, "base64url")); const d = crypto.createDecipheriv("aes-256-gcm", encKey, iv); d.setAuthTag(tag); return Buffer.concat([d.update(e), d.final()]).toString("utf8"); } catch { return null; } };
+const fromSaved = (v, scope) => { if (!v || !PROVIDERS[v.provider]) return null; const key = unlock(v.key); return key ? { provider: v.provider, model: v.model || PROVIDERS[v.provider].model, key, scope } : null; };
+async function siteAi(){
+  const s = fromSaved(await store.getSetting("ai:site"), "site"); if (s) return s;
+  if (env.ANTHROPIC_API_KEY) return { provider: "claude", model: CFG.model, key: env.ANTHROPIC_API_KEY, scope: "railway" };
+  if (env.OPENAI_API_KEY) return { provider: "openai", model: env.OPENAI_MODEL || PROVIDERS.openai.model, key: env.OPENAI_API_KEY, scope: "railway" };
+  return null;
+}
+const aiFor = async (u) => fromSaved(await store.getSetting("ai:user:" + u.id), "own") || await siteAi();
+const showAi = (a) => a ? { provider: a.provider, label: PROVIDERS[a.provider].label, model: a.model, keyEnd: a.key.slice(-4), scope: a.scope } : null;
+
+function aiRequest(ai, prompt, images, signal, maxTokens){
+  if (ai.provider === "openai"){
+    const content = [{ type: "text", text: prompt }];
+    for (const im of images) if (/^image\//.test(im.media_type)) content.push({ type: "image_url", image_url: { url: `data:${im.media_type};base64,${im.data}` } });
+    return fetch(PROVIDERS.openai.base + "/v1/chat/completions", { method: "POST", signal, headers: { "content-type": "application/json", authorization: "Bearer " + ai.key },
+      body: JSON.stringify({ model: ai.model, stream: true, max_completion_tokens: maxTokens, messages: [{ role: "user", content }] }) });
+  }
   const content = [];
-  for (const im of (Array.isArray(req.body?.images) ? req.body.images.slice(0, 8) : [])){
-    if (!im || typeof im.data !== "string") continue;
+  for (const im of images){
     if (im.media_type === "application/pdf") content.push({ type: "document", source: { type: "base64", media_type: im.media_type, data: im.data } });
     else if (/^image\/(png|jpeg|gif|webp)$/.test(im.media_type)) content.push({ type: "image", source: { type: "base64", media_type: im.media_type, data: im.data } });
   }
   content.push({ type: "text", text: prompt });
+  return fetch(PROVIDERS.claude.base + "/v1/messages", { method: "POST", signal, headers: { "content-type": "application/json", "x-api-key": ai.key, "anthropic-version": "2023-06-01" },
+    body: JSON.stringify({ model: ai.model, max_tokens: maxTokens, stream: true, messages: [{ role: "user", content }] }) });
+}
+const deltaOf = (ai, ev) => ai.provider === "openai" ? (ev.choices?.[0]?.delta?.content || "") : (ev.type === "content_block_delta" && ev.delta?.type === "text_delta" ? ev.delta.text : "");
+async function* aiText(ai, up){
+  const dec = new TextDecoder(); let buf = "";
+  for await (const chunk of up.body){
+    buf += dec.decode(chunk, { stream: true }); let i;
+    while ((i = buf.indexOf("\n")) >= 0){
+      const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1); if (!line.startsWith("data:") || line.includes("[DONE]")) continue;
+      try { const t = deltaOf(ai, JSON.parse(line.slice(5))); if (t) yield t; } catch {}
+    }
+  }
+}
+const aiProblem = (ai, status) => { const who = PROVIDERS[ai.provider].label; const where = ai.scope === "own" ? "Check your key on the AI setup page." : "An admin should check the key on the AI setup page.";
+  return status === 401 || status === 403 ? `${who} did not accept the key. ${where}` : status === 404 || status === 400 ? `${who} did not accept the request. The model name "${ai.model}" may be wrong. ${where}` : status === 429 || status === 529 ? `${who} is busy, or the account is out of credit. Try again in a minute.` : `${who} returned an error (${status}).`; };
+const cleanImages = (list) => (Array.isArray(list) ? list.slice(0, 8) : []).filter(im => im && typeof im.data === "string" && typeof im.media_type === "string");
+
+app.post("/api/sample", needUser(async (req, res) => {
+  const ai = await aiFor(req.user);
+  if (!ai) return res.status(503).json({ error: "AI is not set up yet. Open AI setup at the top of the page and add a key.", code: "sampling_disabled" });
+  const prompt = String(req.body?.prompt || ""); if (!prompt.trim() || prompt.length > 600000) return res.status(400).json({ error: "The request was empty or too long." });
+  if (ai.scope !== "own"){ const n = await store.bumpUsage(req.user.id, new Date().toISOString().slice(0, 10)); if (n > CFG.perDay) return res.status(429).json({ error: `You reached today's limit of ${CFG.perDay} AI requests. It resets tomorrow.`, code: "rate_limited" }); }
   const ctl = new AbortController(); res.on("close", () => ctl.abort());
   let up;
-  try {
-    up = await fetch(API_BASE + "/v1/messages", { method: "POST", signal: ctl.signal, headers: { "content-type": "application/json", "x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01" },
-      body: JSON.stringify({ model: CFG.model, max_tokens: CFG.maxTokens, stream: true, messages: [{ role: "user", content }] }) });
-  } catch (e){ if (ctl.signal.aborted) return; console.error("AI request failed", e.message); return res.status(502).json({ error: "Could not reach the AI service. Try again in a minute." }); }
-  if (!up.ok){ const t = await up.text().catch(() => ""); console.error("AI error", up.status, t.slice(0, 500)); return res.status(502).json({ error: up.status === 401 ? "The AI key was not accepted. An admin should check ANTHROPIC_API_KEY in Railway." : up.status === 404 ? "The AI model name is not right. An admin should check aiModel in config/app.config.json." : up.status === 429 || up.status === 529 ? "The AI service is busy. Try again in a minute." : "The AI service returned an error (" + up.status + ")." }); }
+  try { up = await aiRequest(ai, prompt, cleanImages(req.body?.images), ctl.signal, CFG.maxTokens); }
+  catch (e){ if (ctl.signal.aborted) return; console.error("AI request failed", e.message); return res.status(502).json({ error: "Could not reach the AI service. Try again in a minute." }); }
+  if (!up.ok){ const t = await up.text().catch(() => ""); console.error("AI error", ai.provider, up.status, t.slice(0, 400)); return res.status(502).json({ error: aiProblem(ai, up.status) }); }
   res.status(200).set({ "Content-Type": "text/plain; charset=utf-8", "X-Accel-Buffering": "no" });
-  const dec = new TextDecoder(); let buf = "";
-  try {
-    for await (const chunk of up.body){
-      buf += dec.decode(chunk, { stream: true }); let i;
-      while ((i = buf.indexOf("\n")) >= 0){
-        const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1); if (!line.startsWith("data:")) continue;
-        try { const ev = JSON.parse(line.slice(5)); if (ev.type === "content_block_delta" && ev.delta?.type === "text_delta") res.write(ev.delta.text); } catch {}
-      }
-    }
-  } catch (e){ if (!ctl.signal.aborted) console.error("AI stream stopped", e.message); }
+  try { for await (const t of aiText(ai, up)) res.write(t); } catch (e){ if (!ctl.signal.aborted) console.error("AI stream stopped", e.message); }
   res.end();
 }));
+
+/* ---- AI setup: each person can use their own key; an admin sets the key everyone shares ---- */
+app.get("/api/ai", needUser(async (req, res) => res.json({
+  providers: Object.entries(PROVIDERS).map(([id, p]) => ({ id, label: p.label, model: p.model, keyHint: p.keyHint, site: p.site })),
+  own: showAi(fromSaved(await store.getSetting("ai:user:" + req.user.id), "own")), site: showAi(await siteAi()), admin: req.user.role === "admin", perDay: CFG.perDay })));
+async function readAiBody(req, res, current){
+  const provider = req.body?.provider; if (!PROVIDERS[provider]){ res.status(400).json({ error: "Pick Claude or ChatGPT." }); return null; }
+  let key = String(req.body?.key || "").trim(); if (!key && current && current.provider === provider) key = current.key;
+  if (key.length < 20 || key.length > 400 || /\s/.test(key)){ res.status(400).json({ error: "Paste the whole key. It is one long word with no spaces." }); return null; }
+  const model = String(req.body?.model || "").trim().slice(0, 80) || PROVIDERS[provider].model;
+  if (!/^[A-Za-z0-9._:-]+$/.test(model)){ res.status(400).json({ error: "The model name can only have letters, numbers, dots, and dashes." }); return null; }
+  return { provider, model, key };
+}
+async function tryAi(ai){
+  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 30000);
+  try { const up = await aiRequest({ ...ai, scope: "own" }, "Reply with the single word: ready", [], ctl.signal, 2000); if (!up.ok){ console.error("AI test", ai.provider, up.status, (await up.text().catch(() => "")).slice(0, 300)); return aiProblem({ ...ai, scope: "own" }, up.status); } let out = ""; for await (const x of aiText(ai, up)) out += x; return out.trim() ? null : "The AI answered with nothing. Try a different model name."; }
+  catch { return "Could not reach the AI service."; } finally { clearTimeout(t); }
+}
+const saveAi = (scopeKey, adminOnly) => needUser(async (req, res) => {
+  if (adminOnly && req.user.role !== "admin") return res.status(403).json({ error: "Only an admin can do this." });
+  const k = scopeKey(req); const cur = fromSaved(await store.getSetting(k), "x");
+  if (req.method === "DELETE"){ await store.setSetting(k, null); return res.json({ ok: true }); }
+  const ai = await readAiBody(req, res, cur); if (!ai) return;
+  const bad = await tryAi(ai); if (bad) return res.status(400).json({ error: bad + " Nothing was saved." });
+  await store.setSetting(k, { provider: ai.provider, model: ai.model, key: lock(ai.key) }); res.json({ ok: true });
+});
+app.put("/api/ai/own", saveAi((req) => "ai:user:" + req.user.id)); app.delete("/api/ai/own", saveAi((req) => "ai:user:" + req.user.id));
+app.put("/api/ai/site", saveAi(() => "ai:site", true)); app.delete("/api/ai/site", saveAi(() => "ai:site", true));
 
 /* ---- admin: people ---- */
 app.get("/api/admin/users", needAdmin(async (req, res) => res.json({ users: (await store.listUsers()).map(pub), endings: CFG.endings })));
@@ -125,6 +183,7 @@ const page = (f) => (req, res) => res.sendFile(path.join(ROOT, "public", f));
 app.get("/login", page("login.html"));
 app.get("/runtime.js", page("runtime.js")); app.get("/shell.css", page("shell.css"));
 app.get("/admin", wrap(async (req, res) => { const u = await who(req); if (!u) return res.redirect("/login"); if (u.role !== "admin") return res.redirect("/"); res.sendFile(path.join(ROOT, "public", "admin.html")); }));
+app.get("/ai-setup", wrap(async (req, res) => (await who(req)) ? res.sendFile(path.join(ROOT, "public", "ai.html")) : res.redirect("/login")));
 app.get("/account", wrap(async (req, res) => (await who(req)) ? res.sendFile(path.join(ROOT, "public", "account.html")) : res.redirect("/login")));
 app.get("/", wrap(async (req, res) => { const u = await who(req); if (!u) return res.redirect("/login"); if (u.must_change) return res.redirect("/account?first=1"); res.sendFile(path.join(ROOT, "public", "index.html")); }));
 app.use((req, res) => res.status(404).send("Not found"));

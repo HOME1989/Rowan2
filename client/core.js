@@ -49,7 +49,7 @@
   ready.then((me) => { if (!me) return; const go = () => {
     if (me.appName){ document.title = me.appName; const h = document.querySelector("header.top h1"); if (h && !h.dataset.custom) h.textContent = me.appName; }
     if (me.tagline){ const s = document.querySelector("header.top .sub"); if (s) s.textContent = me.tagline; }
-    const no = document.querySelector("#noClaude"); if (no && me.ai === false) no.textContent = "AI writing is not set up on this site yet. An admin needs to finish setup. Everything else works.";
+    const no = document.querySelector("#noClaude"); if (no && me.ai === false) no.textContent = "AI writing is not set up yet. Click AI setup at the top to connect Claude or ChatGPT. Everything else works.";
     const bar = document.querySelector("header.top .topright"); if (!bar) return;
     const box = document.createElement("span"); box.className = "row"; box.style.cssText = "gap:10px;font-size:13px";
     const link = (t, fn, href) => { const a = document.createElement("a"); a.textContent = t; a.href = href || "#"; a.style.cssText = "color:inherit;text-underline-offset:3px"; if (fn) a.addEventListener("click", (e) => { e.preventDefault(); fn(); }); return a; };

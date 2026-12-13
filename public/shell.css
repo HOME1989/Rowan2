@@ -13,3 +13,4 @@ button.primary{background:var(--accent);border-color:var(--accent);color:#fff}bu
 .msg{font-size:13.5px;min-height:1.4em}.msg.err{color:var(--bad)}.msg.ok{color:var(--good)}.help{color:var(--muted);font-size:13.5px;margin:0}
 .tablebox{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:8px 10px 8px 0;border-bottom:1px solid var(--line);vertical-align:middle}th{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
 td .act{display:flex;flex-wrap:wrap;gap:6px}td button{padding:5px 10px;font-size:13px}.off{opacity:.55}
+[hidden]{display:none!important}

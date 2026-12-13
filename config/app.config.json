@@ -2,6 +2,7 @@
   "appName": "Faculty toolbox",
   "tagline": "Student feedback, exam analysis, weekly messages, and course reports in one place, written in your voice.",
   "aiModel": "claude-sonnet-5-5",
+  "openaiModel": "gpt-6.2-sol",
   "aiMaxWords": 3000,
   "aiRequestsPerUserPerDay": 300,
   "stayLoggedInDays": 14,

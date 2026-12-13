@@ -8,7 +8,7 @@ const backend = (() => {
   };
   return {
     async me(){ const j = await (await api("GET", "/api/me")).json(); return { id: j.user.id, ai: j.app.ai, appName: j.app.name, tagline: j.app.tagline, label: j.user.name || j.user.email,
-      links: [...(j.user.role === "admin" ? [{ text: "People", href: "/admin" }] : []), { text: "Password", href: "/account" }, { text: "Sign out", run: async () => { await api("POST", "/api/logout", {}); location.href = "/login"; } }] }; },
+      links: [...(j.user.role === "admin" ? [{ text: "People", href: "/admin" }] : []), { text: "AI setup", href: "/ai-setup" }, { text: "Password", href: "/account" }, { text: "Sign out", run: async () => { await api("POST", "/api/logout", {}); location.href = "/login"; } }] }; },
     async listDocs(){ return (await (await api("GET", "/api/docs")).json()).docs; },
     putDoc: (id, doc) => api("PUT", "/api/docs/" + encodeURIComponent(id), doc),
     patchDoc: (id, patch) => api("PATCH", "/api/docs/" + encodeURIComponent(id), patch),

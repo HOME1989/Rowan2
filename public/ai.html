@@ -1,0 +1,36 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/shell.css"><title>AI setup</title></head><body><div class="wrap">
+<div class="mast"><h1>AI setup</h1><a href="/">Back to the app</a></div>
+<div class="panel"><h2>What the app uses right now</h2><p id="now" class="help">Checking…</p></div>
+<form class="panel" id="own"><h2>Use my own AI key</h2>
+<p class="help">Pick Claude or ChatGPT, paste your key, and save. Your key is used only for your work, is stored locked on the server, and is never shown again. The company that made the key bills you for what you use.</p>
+<div class="row"><label>Which AI<select class="prov"></select></label><label>Model name<input class="model" autocomplete="off"></label></div>
+<label>Key<input class="key" type="password" autocomplete="off" placeholder="Paste the key here"></label>
+<p class="help where"></p>
+<div class="row"><button class="primary" type="submit">Test and save</button><button type="button" class="del danger" hidden>Remove my key</button><span class="msg" role="alert"></span></div></form>
+<form class="panel" id="site" hidden><h2>AI for everyone on this site (admin)</h2>
+<p class="help">People without their own key use this one. You pay for their use. Each person is limited to <span id="perDay"></span> requests a day.</p>
+<div class="row"><label>Which AI<select class="prov"></select></label><label>Model name<input class="model" autocomplete="off"></label></div>
+<label>Key<input class="key" type="password" autocomplete="off" placeholder="Paste the key here"></label>
+<p class="help where"></p>
+<div class="row"><button class="primary" type="submit">Test and save</button><button type="button" class="del danger" hidden>Remove the site key</button><span class="msg" role="alert"></span></div></form>
+<div class="panel"><h2>How to get a key</h2>
+<p class="help"><strong>Claude:</strong> go to console.anthropic.com, sign in, click API keys, click Create key, and copy it. It starts with sk-ant-.</p>
+<p class="help"><strong>ChatGPT:</strong> go to platform.openai.com, sign in, click API keys, click Create new secret key, and copy it. It starts with sk-.</p>
+<p class="help">A key is different from a Claude or ChatGPT monthly plan. You add a payment card on that same website, and you can set a monthly spending limit there. Before real student information goes in, check that your school allows that AI company to handle it.</p></div></div>
+<script>
+const api = async (m, u, b) => { const r = await fetch(u, { method: m, headers: { "Content-Type": "application/json", "X-Requested-With": "ft" }, body: b ? JSON.stringify(b) : undefined }); if (r.status === 401){ location.href = "/login"; throw new Error("signed out"); } const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || "Request failed"); return j; };
+let info = null;
+function wire(form, scope){
+  const q = (s) => form.querySelector(s); const prov = q(".prov"), model = q(".model"), key = q(".key"), msg = q(".msg"), del = q(".del");
+  const cur = () => info[scope] && info[scope].scope === scope ? info[scope] : null;
+  const fill = () => { const p = info.providers.find(x => x.id === prov.value); const c = cur(); model.value = c && c.provider === p.id ? c.model : p.model; q(".where").textContent = "Get this key at " + p.site + ". It starts with " + p.keyHint + "."; key.placeholder = c && c.provider === p.id ? "Saved key ends in " + c.keyEnd + ". Leave blank to keep it." : "Paste the key here"; };
+  prov.replaceChildren(...info.providers.map(p => new Option(p.label, p.id))); const c = cur(); if (c) prov.value = c.provider; del.hidden = !c; fill();
+  prov.onchange = fill;
+  form.onsubmit = async (e) => { e.preventDefault(); msg.className = "msg"; msg.textContent = "Testing the key. This takes a few seconds."; try { await api("PUT", "/api/ai/" + scope, { provider: prov.value, model: model.value, key: key.value }); key.value = ""; await load(); form.querySelector(".msg").className = "msg ok"; form.querySelector(".msg").textContent = "It works. Saved."; } catch (err){ msg.className = "msg err"; msg.textContent = err.message; } };
+  del.onclick = async () => { try { await api("DELETE", "/api/ai/" + scope); await load(); } catch (err){ msg.className = "msg err"; msg.textContent = err.message; } };
+}
+async function load(){ info = await api("GET", "/api/ai"); const a = info.own || info.site;
+  document.getElementById("now").textContent = a ? a.label + ", model " + a.model + ", " + (a.scope === "own" ? "your own key" : a.scope === "site" ? "the site key" : "a key set in Railway") + " ending in " + a.keyEnd + "." : "No AI is connected yet. Add a key below.";
+  document.getElementById("perDay").textContent = info.perDay; wire(document.getElementById("own"), "own"); const s = document.getElementById("site"); s.hidden = !info.admin; if (info.admin) wire(s, "site"); }
+load().catch(e => { document.getElementById("now").textContent = e.message; });
+</script></body></html>

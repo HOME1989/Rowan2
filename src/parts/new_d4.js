@@ -70,6 +70,25 @@ $("#anAll").addEventListener("click", () => runGen({ goBtn: $("#anAll"), stopBtn
 /* ---------- Reports and outcomes ---------- */
 const RP = { model: null, sheets: null };
 function amapFor(title){ const a = S.assignments.find(x => x.title === title); return a ? byId("amap-" + a.id) : null; }
+/* Charts for reports: one horizontal bar chart drawn on a canvas, reused on screen, in Word, and in PDF. */
+function chartCanvas(c, scale){
+  scale = scale || 2; const W = 720, pad = 14, rowH = 30, top = 34, labW = 250; const n = c.labels.length; const H = top + n * rowH + pad;
+  const cv = document.createElement("canvas"); cv.width = W * scale; cv.height = H * scale; cv.style.cssText = "width:100%;max-width:" + W + "px;height:auto;border:1px solid var(--line);border-radius:8px;background:#fff";
+  cv.setAttribute("role", "img"); cv.setAttribute("aria-label", c.title + ": " + c.labels.map((l, i) => l + " " + c.values[i] + (c.unit || "")).join(", "));
+  const g = cv.getContext("2d"); g.scale(scale, scale); g.fillStyle = "#FFFFFF"; g.fillRect(0, 0, W, H);
+  g.fillStyle = "#17202C"; g.font = "600 14px Arial, Helvetica, sans-serif"; g.textBaseline = "middle"; g.fillText(c.title, pad, 17);
+  const max = c.max || Math.max(...c.values, 1); const x0 = pad + labW, bw = W - x0 - 70;
+  g.strokeStyle = "#E3E7EE"; g.lineWidth = 1; for (let k = 0; k <= 4; k++){ const x = x0 + bw * k / 4; g.beginPath(); g.moveTo(x, top - 4); g.lineTo(x, H - pad + 2); g.stroke(); }
+  const fit = (t, w) => { t = String(t); if (g.measureText(t).width <= w) return t; while (t.length > 3 && g.measureText(t + "…").width > w) t = t.slice(0, -1); return t + "…"; };
+  c.labels.forEach((lab, i) => {
+    const v = Number(c.values[i]) || 0; const y = top + i * rowH; const w = Math.max(v > 0 ? 2 : 0, bw * Math.min(1, v / max));
+    g.font = "12.5px Arial, Helvetica, sans-serif"; g.fillStyle = "#17202C"; g.fillText(fit(lab, labW - 12), pad, y + rowH / 2);
+    g.fillStyle = c.grade ? (v >= 85 ? "#23704F" : v >= 75 ? "#B7791F" : "#AE3434") : (c.colors && c.colors[i]) || "#2E49AE"; g.fillRect(x0, y + 6, w, rowH - 12);
+    g.fillStyle = "#17202C"; g.font = "600 12.5px Arial, Helvetica, sans-serif"; g.fillText((c.fmt ? c.fmt(v) : String(Math.round(v * 10) / 10)) + (c.unit || ""), x0 + w + 8, y + rowH / 2);
+  });
+  return cv;
+}
+const chartSheetRows = (c) => [[c.title], ["Item", "Value", "Bar"], ...c.labels.map((l, i) => { const v = Number(c.values[i]) || 0; return [l, Math.round(v * 10) / 10, "█".repeat(Math.round(30 * Math.min(1, v / (c.max || Math.max(...c.values, 1)))))]; }), []];
 function buildReport(){
   const scope = $("#rpScope").value, pick = $("#rpPick").value;
   const recs = scopeRecs(scope, pick); const st = computeStats(recs); const label = scopeLabel(scope, pick);
@@ -80,9 +99,9 @@ function buildReport(){
   const overview = [["Papers with feedback", st.n], ["Students", st.students || "–"], ["Papers scored", st.nScored], ["Average score", pctFmt(st.mean)], ["Median score", pctFmt(st.median)], ["Low to high", st.min == null ? "–" : `${Math.round(st.min)}% to ${Math.round(st.max)}%`], ["Submitted late", st.late], ["Feedback posted", st.posted], ["Scores still needing review", st.review]];
   blocks.push({ h: "Assignment results" }, { table: { head: ["Measure", "Value"], rows: overview } });
   sheets.push({ name: "Overview", aoa: [["Report", label], ["Exported", isoDate(Date.now())], [], ["Measure", "Value"], ...overview] });
-  if (st.nScored){ const rows = st.buckets.map(([lab, n]) => [lab, n, pctFmt(n / st.nScored * 100)]); blocks.push({ h: "Score distribution" }, { table: { head: ["Score range", "Papers", "Share"], rows } }); sheets.push({ name: "Distribution", aoa: [["Score range", "Papers", "Share"], ...rows] }); }
-  if (st.byTitle.length > 1){ const rows = st.byTitle.map(x => [x.title, x.n, pctFmt(x.mean)]); blocks.push({ h: "By assignment" }, { table: { head: ["Assignment", "Papers", "Average score"], rows } }); sheets.push({ name: "By assignment", aoa: [["Assignment", "Papers", "Average score"], ...rows] }); }
-  if (st.criteria.length){ const rows = st.criteria.map(x => [x.name, pctFmt(x.avg), x.n]); blocks.push({ h: "Rubric criteria, lowest first" }, { table: { head: ["Criterion", "Average", "Papers"], rows } }); sheets.push({ name: "Rubric criteria", aoa: [["Criterion", "Average percent", "Papers"], ...st.criteria.map(x => [x.name, Math.round(x.avg * 10) / 10, x.n])] }); }
+  if (st.nScored){ const rows = st.buckets.map(([lab, n]) => [lab, n, pctFmt(n / st.nScored * 100)]); blocks.push({ h: "Score distribution" }, { chart: { title: "Papers in each score range", labels: st.buckets.map(b => b[0]), values: st.buckets.map(b => b[1]), colors: ["#23704F", "#2E49AE", "#B7791F", "#AE3434"] } }, { table: { head: ["Score range", "Papers", "Share"], rows } }); sheets.push({ name: "Distribution", aoa: [["Score range", "Papers", "Share"], ...rows] }); }
+  if (st.byTitle.length > 1){ const rows = st.byTitle.map(x => [x.title, x.n, pctFmt(x.mean)]); blocks.push({ h: "By assignment" }, ...(st.byTitle.some(x => x.mean != null) ? [{ chart: { title: "Average score by assignment", labels: st.byTitle.filter(x => x.mean != null).map(x => x.title), values: st.byTitle.filter(x => x.mean != null).map(x => x.mean), max: 100, unit: "%", grade: true } }] : []), { table: { head: ["Assignment", "Papers", "Average score"], rows } }); sheets.push({ name: "By assignment", aoa: [["Assignment", "Papers", "Average score"], ...rows] }); }
+  if (st.criteria.length){ const rows = st.criteria.map(x => [x.name, pctFmt(x.avg), x.n]); blocks.push({ h: "Rubric criteria, lowest first" }, { chart: { title: "Average score by rubric criterion", labels: st.criteria.slice(0, 14).map(x => x.name), values: st.criteria.slice(0, 14).map(x => x.avg), max: 100, unit: "%", grade: true } }, { table: { head: ["Criterion", "Average", "Papers"], rows } }); sheets.push({ name: "Rubric criteria", aoa: [["Criterion", "Average percent", "Papers"], ...st.criteria.map(x => [x.name, Math.round(x.avg * 10) / 10, x.n])] }); }
   if (st.reqs.length){ const rows = st.reqs.map(x => [x.name, x.met, x.partial, x.missing]); blocks.push({ h: "Required parts of the work" }, { table: { head: ["Required part", "Met", "Partly", "Missing"], rows } }); sheets.push({ name: "Required parts", aoa: [["Required part", "Met", "Partly", "Missing"], ...rows] }); }
   /* coverage: assignments + exam */
   const cov = new Map();
@@ -100,7 +119,7 @@ function buildReport(){
     const tm = new Map(); for (const q of ex.questions || []){ const k = norm(q.topic || "Not sorted"); const t = tm.get(k) || { topic: q.topic || "Not sorted", n: 0, pcts: [] }; t.n++; if (q.pct != null) t.pcts.push(q.pct); tm.set(k, t); }
     const trows = [...tm.values()].map(t => ({ ...t, pct: mean(t.pcts) })).sort((a, b) => (a.pct ?? 101) - (b.pct ?? 101)).map(t => [t.topic, t.n, pctFmt(t.pct)]);
     exInfo = { title: ex.title, n: (ex.questions || []).length, students: scores.length, mean: mean(scores), trows };
-    blocks.push({ h: "Exam: " + ex.title }, { table: { head: ["Measure", "Value"], rows: [["Questions", exInfo.n], ["Students", exInfo.students || "not loaded"], ["Class average", pctFmt(exInfo.mean)], ["Median", pctFmt(median(scores))]] } }, { table: { head: ["Topic (weakest first)", "Questions", "Class correct"], rows: trows } });
+    blocks.push({ h: "Exam: " + ex.title }, { table: { head: ["Measure", "Value"], rows: [["Questions", exInfo.n], ["Students", exInfo.students || "not loaded"], ["Class average", pctFmt(exInfo.mean)], ["Median", pctFmt(median(scores))]] } }, ...(trows.some(t => t[2] !== "–" && t[2] !== "") ? [{ chart: { title: "Class correct by exam topic", labels: [...tm.values()].map(t => ({ ...t, pct: mean(t.pcts) })).filter(t => t.pct != null).sort((a, b) => a.pct - b.pct).slice(0, 14).map(t => t.topic), values: [...tm.values()].map(t => mean(t.pcts)).filter(p => p != null).sort((a, b) => a - b).slice(0, 14), max: 100, unit: "%", grade: true } }] : []), { table: { head: ["Topic (weakest first)", "Questions", "Class correct"], rows: trows } });
     sheets.push({ name: "Exam topics", aoa: [["Exam", ex.title], [], ["Topic", "Questions", "Class correct"], ...trows] });
   }
   if (withInteg){ const rows = [["Papers screened", st.screened], ["Flagged for possible plagiarism (moderate or high)", st.flagPlag], ["Flagged for AI-generated writing (moderate or high)", st.flagAI]]; blocks.push({ h: "Integrity screen (estimates, not findings)" }, { table: { head: ["Measure", "Papers"], rows } }); sheets.push({ name: "Integrity", aoa: [["Measure", "Papers"], ...rows] }); }
@@ -110,6 +129,7 @@ function buildReport(){
   }
   RP.heads = blocks.filter(b => b.h).map(b => b.h); { let keep = true; const fb = blocks.filter(b => { if (b.h) keep = !RPX.hidden.has(b.h.split(":")[0]); return keep; }); blocks.length = 0; blocks.push(...fb); }
   RP.model = { title: "Outcomes report: " + label, subtitle: [`${st.n} paper${st.n === 1 ? "" : "s"}`, ex ? "exam: " + ex.title : "", withNames ? "contains student names" : "no student names", "exported " + fmtDate(Date.now())].filter(Boolean).join(" · "), blocks };
+  { const cs = blocks.filter(b => b.chart); RP.chartSheet = cs.length ? { name: "Charts", aoa: cs.flatMap(b => chartSheetRows(b.chart)) } : null; }
   RP.sheets = null; RP.label = label; RP.stats = st; RP.recs = recs; RP.exInfo = exInfo; RP.covRows = covRows;
   return RP;
 }
@@ -126,6 +146,7 @@ function renderRP(){
   for (const b of R.model.blocks){
     if (b.h) v.append(h("h3", { class: "h" }, b.h));
     else if (b.p) v.append(h("p", { class: "isum" }, b.p));
+    else if (b.chart) v.append(chartCanvas(b.chart));
     else if (b.table) v.append(h("div", { class: "tablewrap" }, table(b.table.head, b.table.rows.map(r => r.map(x => String(x ?? ""))), b.table.head.map((x, i) => i).filter(i => i > 0 && b.table.rows.every(r => /^[\d.,%–\s/to-]*$/.test(String(r[i] ?? "")))))));
   }
 }

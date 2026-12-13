@@ -12,6 +12,7 @@ async function modelToWord(model){
   for (const b of model.blocks){
     if (b.h) kids.push(P(b.h, { heading: D.HeadingLevel.HEADING_1, pageBreak: !!b.pageBreak }));
     else if (b.p != null) kids.push(P(b.p, b.muted ? { color: "5B6576", size: 20 } : {}));
+    else if (b.chart){ const cv = chartCanvas(b.chart, 2); const blob = await new Promise(r => cv.toBlob(r, "image/png")); const w = 600; kids.push(new D.Paragraph({ spacing: { after: 160 }, children: [new D.ImageRun({ type: "png", data: new Uint8Array(await blob.arrayBuffer()), transformation: { width: w, height: Math.round(w * cv.height / cv.width) }, altText: { title: b.chart.title, description: cv.getAttribute("aria-label"), name: b.chart.title } })] })); }
     else if (b.table){
       const cellOf = (c, bold) => new D.TableCell({ margins: { top: 60, bottom: 60, left: 90, right: 90 }, children: [new D.Paragraph({ children: [run(c, { bold, size: 18 })] })] });
       kids.push(new D.Table({ width: { size: 100, type: D.WidthType.PERCENTAGE }, rows: [new D.TableRow({ tableHeader: true, children: b.table.head.map(c => cellOf(c, true)) }), ...b.table.rows.map(r => new D.TableRow({ children: b.table.head.map((_, i) => cellOf(r[i], false)) }))] }));
@@ -34,6 +35,7 @@ async function modelToPdf(model){
   for (const b of model.blocks){
     if (b.h){ if (b.pageBreak){ doc.addPage(); y = 60; } y += 6; line(b.h, 13, true, 4); }
     else if (b.p != null) line(b.p, b.muted ? 9.5 : 11, false, 5, b.muted ? [91, 101, 118] : null);
+    else if (b.chart){ const cv = chartCanvas(b.chart, 2); const ih = W * cv.height / cv.width; if (y + ih > H){ doc.addPage(); y = 60; } doc.addImage(cv.toDataURL("image/png"), "PNG", L, y, W, ih); y += ih + 14; }
     else if (b.table){
       doc.autoTable({ head: [b.table.head.map(pdfSafe)], body: b.table.rows.map(r => b.table.head.map((_, i) => pdfSafe(r[i]))), startY: y, margin: { left: L, right: L }, styles: { fontSize: 8.5, cellPadding: 4, overflow: "linebreak" }, headStyles: { fillColor: [46, 73, 174] } });
       y = doc.lastAutoTable.finalY + 18;
@@ -55,7 +57,7 @@ function sheetsToCsv(sheets){
   const esc = (c) => { const t = String(c ?? ""); return /[",\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
   return "﻿" + sheets.map(s => (sheets.length > 1 ? esc(s.name) + "\r\n" : "") + s.aoa.map(r => r.map(esc).join(",")).join("\r\n")).join("\r\n\r\n");
 }
-function modelToSheets(model){ const out = []; let name = "Report"; for (const b of model.blocks){ if (b.h) name = b.h; else if (b.table) out.push({ name, aoa: [b.table.head, ...b.table.rows] }); } return out.length ? out : [{ name: "Report", aoa: model.blocks.filter(b => b.p != null).map(b => [b.p]) }]; }
+function modelToSheets(model){ const out = []; let name = "Report"; for (const b of model.blocks){ if (b.h) name = b.h; else if (b.table) out.push({ name, aoa: [b.table.head, ...b.table.rows] }); } const cs = model.blocks.filter(b => b.chart); if (cs.length) out.push({ name: "Charts", aoa: cs.flatMap(b => chartSheetRows(b.chart)) }); return out.length ? out : [{ name: "Report", aoa: model.blocks.filter(b => b.p != null).map(b => [b.p]) }]; }
 async function downloadDoc(kind, model, sheets, baseName, statusEl){
   const say = (msg, cls) => { if (statusEl){ statusEl.textContent = msg; statusEl.className = "status" + (cls ? " " + cls : ""); } };
   if (!S.dl){ say("Downloads aren't available in this view. Open the page in Claude to download.", "err"); return; }
