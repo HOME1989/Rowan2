@@ -1,0 +1,582 @@
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <h1>Faculty - toolbox</h1>
+      <p class="sub">Student feedback, exam analysis, weekly messages, and course reports in one place, written in your voice.</p>
+    </div>
+    <div class="topright">
+      <label class="label" for="courseSel">Working course</label>
+      <select id="courseSel" aria-describedby="libMode"></select>
+      <span class="privacy" id="libMode">Student papers are never saved</span>
+    </div>
+  </header>
+
+  <nav class="menu" aria-label="Main menu">
+    <a href="#home" data-v="home">Home</a>
+    <a href="#feedback" data-v="feedback">Courses and Assignments</a>
+    <a href="#exams" data-v="exams">Exam Analysis</a>
+    <a href="#announcements" data-v="announcements">Announcements</a>
+    <a href="#reports" data-v="reports">Reports and Outcomes</a>
+    <a href="#library" data-v="library">Library</a>
+    <a href="#setup" data-v="setup">Setup and Sharing</a>
+  </nav>
+
+  <div id="noClaude" class="banner" hidden>Writing and analysis need Claude, and it isn't available in this view. Open this page inside Claude to generate text. Everything you have saved still works here.</div>
+
+  <!-- ================= HOME ================= -->
+  <section class="view" id="v-home" hidden>
+    <section class="panel">
+      <div class="panel-head"><h2>At a glance</h2><span class="meta" id="insightScope"></span></div>
+      <div class="kpis" id="insightKpis"></div>
+      <div class="insight" id="homeInsight"></div>
+      <div class="sec"><span class="label">Worth a look</span><ul class="notes" id="insightNotes"></ul></div>
+    </section>
+    <div class="cards" id="homeCards"></div>
+    <section class="panel">
+      <div class="panel-head"><h2>Start here</h2><span class="meta" id="homeCounts"></span></div>
+      <ol class="steps">
+        <li><strong>Add a course</strong> in Library. Upload the syllabus and let Claude read the weekly outline and objectives.</li>
+        <li><strong>Add your textbooks and references</strong> in Library. Mark the ones to always use. Paste a table of contents so topics can point to real chapters.</li>
+        <li><strong>Upload the class roster</strong> (Excel or CSV) so feedback can use the right names.</li>
+        <li><strong>Pick the working course</strong> at the top of the page. Every menu follows it.</li>
+        <li><strong>Grade, analyze, and post.</strong> Feedback, study outlines, announcements, and reports all use your saved voice.</li>
+      </ol>
+      <p class="help">Standards and exam blueprints live in Library. Starters are included, and you can replace any of them when a new edition comes out. Coming from the Student Feedback Desk? Your saved assignments and voice settings were carried over. To bring your feedback history, download it as Excel in the old app, then use Setup and Sharing, "Import Feedback Desk history."</p>
+    </section>
+  </section>
+
+  <!-- ================= COURSES AND ASSIGNMENTS ================= -->
+  <section class="view" id="v-feedback" hidden>
+    <div class="subtabs" role="tablist" aria-label="Courses and Assignments" data-tabs="fb">
+      <button type="button" data-sub="desk">One student or group</button>
+      <button type="button" data-sub="class">Class and course feedback</button>
+      <button type="button" data-sub="build">Message builder</button>
+      <button type="button" data-sub="talk">Student messages</button>
+      <button type="button" data-sub="groups">Assignment groupings</button>
+    </div>
+
+    <div class="pane" id="fb-desk">
+{{DESK}}
+    </div>
+
+    <div class="pane" id="fb-class" hidden>
+      <div class="grid">
+        <div class="col">
+          <section class="panel">
+            <div class="panel-head"><h2>What to write about</h2><span class="meta" id="cfCount"></span></div>
+            <p class="help">Builds one message from the feedback you have already written, or a general message from the kind of message and type of work alone. Students are never named unless you choose one student.</p>
+            <div class="two">
+              <div class="field"><label for="cfScope">Based on</label>
+                <select id="cfScope"><option value="general">General (no graded work needed)</option><option value="assignment" selected>One assignment</option><option value="several">Several assignments (tick them)</option><option value="grouping">A saved grouping</option><option value="course">The whole course</option></select></div>
+              <div class="field" id="cfPickWrap"><label for="cfPick" id="cfPickLab">Assignment</label><select id="cfPick"></select></div>
+            </div>
+            <div class="field" id="cfMultiWrap" hidden><span class="label">Assignments to include</span><div class="checklist" id="cfMulti"></div></div>
+            <div class="two">
+              <div class="field"><label for="cfType">Type of work</label><select id="cfType"></select></div>
+              <div class="field" id="cfExamWrap" hidden><label for="cfExam">Which exam</label><select id="cfExam"></select></div>
+            </div>
+            <div class="two" id="cfDates">
+              <div class="field"><label for="cfFrom">Graded from <span class="hint">(optional)</span></label><input type="date" id="cfFrom"></div>
+              <div class="field"><label for="cfTo">Graded to <span class="hint">(optional)</span></label><input type="date" id="cfTo"></div>
+            </div>
+            <div class="two">
+              <div class="field"><label for="cfAud">Written to</label>
+                <select id="cfAud"><option value="class">The whole class</option><option value="student">One student</option><option value="team">One team or group</option><option value="band">Students in a score range</option></select></div>
+              <div class="field" id="cfStudentWrap" hidden><label for="cfStudent">Student</label><select id="cfStudent"></select></div>
+              <div class="field" id="cfTeamWrap" hidden><label for="cfTeam">Team</label><select id="cfTeam"></select></div>
+              <div class="field" id="cfBandWrap" hidden><label for="cfBand">Score range</label>
+                <div class="row"><select id="cfBandDir" style="flex:1" aria-label="Above or below"><option value="below">Below</option><option value="above">At or above</option></select><input type="number" id="cfBand" value="80" min="0" max="100" step="5" style="width:90px" aria-label="Percent"></div></div>
+            </div>
+            <div class="two">
+              <div class="field"><label for="cfPurpose">Kind of message</label><select id="cfPurpose"></select>
+                <span class="hint">Add your own kinds in Setup and Sharing, "My message types."</span></div>
+              <div class="field"><label for="cfLen">Length</label>
+                <div class="row"><select id="cfLen" style="flex:1"><option value="short">Short (about 150 words)</option><option value="medium" selected>Medium (about 300 words)</option><option value="long">Long (about 500 words)</option></select><input type="number" id="cfWords" min="30" max="1500" step="10" placeholder="or words" style="width:110px" aria-label="Or an exact word count"></div></div>
+            </div>
+            <div class="field"><label for="cfNotes">Anything you want it to say or stress <span class="hint">(optional)</span></label>
+              <textarea id="cfNotes" rows="3" placeholder="e.g., Push them to explain why each finding matters, not just list it."></textarea></div>
+            <div class="inline">
+              <label class="ck"><input type="checkbox" id="cfTips">Add study strategies</label>
+              <label class="ck"><input type="checkbox" id="cfRes">Point to my saved references</label>
+              <label class="ck"><input type="checkbox" id="cfQuote">Add a motivational quote</label>
+            </div>
+            <div class="field" id="cfLibWrap" hidden><span class="label">References to draw on</span><div class="checklist" id="cfLib"></div></div>
+            <div id="cfOpts"></div>
+            <div class="row split">
+              <span id="cfStatus" class="status"></span>
+              <span class="row"><button class="btn" id="cfStop" type="button" hidden>Stop</button><button class="btn primary big" id="cfGo" type="button">Write message</button></span>
+            </div>
+          </section>
+          <section class="panel">
+            <div class="panel-head"><h2>Snapshot</h2><span class="fo">For you only</span></div>
+            <div id="cfStats"></div>
+          </section>
+        </div>
+        <div class="col">
+          <section class="panel"><div class="panel-head"><h2>Message</h2></div><div id="cfOut"></div></section>
+          <section class="panel"><div class="panel-head"><h2>Saved messages</h2><span class="meta" id="cfSavedCount"></span></div><ul class="list" id="cfSaved"></ul><div id="cfSavedDl"></div></section>
+        </div>
+      </div>
+    </div>
+
+    <div class="pane" id="fb-build" hidden>
+      <div class="grid">
+        <div class="col">
+          <section class="panel">
+            <div class="panel-head"><h2>Build a message from pick lists</h2><span class="meta" id="mbCourse"></span></div>
+            <div class="row split"><span class="hint" id="mbMem"></span><button class="btn link" id="mbForget" type="button" hidden>Forget these choices</button></div>
+            <div class="two">
+              <div class="field"><label for="mbPreset">Saved presets</label><div class="row"><select id="mbPreset" style="flex:1;min-width:0"></select><button class="btn link danger" id="mbPresetDel" type="button" hidden>Delete</button></div></div>
+              <div class="field"><label for="mbAud">Sent to</label><select id="mbAud"></select></div>
+              <div class="field" id="mbStudentWrap" hidden><label for="mbStudent" id="mbStudentLab">Student first name</label><input type="text" id="mbStudent" autocomplete="off" list="rosterNames"></div>
+              <div class="field"><label for="mbChan">Where it goes</label><select id="mbChan"></select></div><div class="field"><label for="mbPurpose">Purpose</label><select id="mbPurpose"></select></div><div class="field"><label for="mbTheme">Theme</label><select id="mbTheme"></select><input type="text" id="mbThemeText" placeholder="Type your theme" autocomplete="off" hidden></div><div class="field"><label for="mbTone">Tone</label><select id="mbTone"></select></div><div class="field"><label for="mbGrowth">Growth element</label><select id="mbGrowth"></select></div>
+              <div class="field"><label for="mbLen">Length</label><div class="row"><select id="mbLen" style="flex:1"></select><input type="number" id="mbWords" min="20" max="1500" step="10" placeholder="or words" style="width:110px" aria-label="Or an exact word count"></div></div>
+              <div class="field"><label for="mbFormat">Layout</label><select id="mbFormat"></select></div><div class="field"><label for="mbQuote">Quote</label><select id="mbQuote"></select></div>
+              <div class="field" id="mbQThemeWrap" hidden><label for="mbQTheme">What the quote is about</label><select id="mbQTheme"></select></div>
+              <div class="field"><label for="mbAssign">About an assignment</label><select id="mbAssign"></select></div><div class="field"><label for="mbWeek">About a week</label><select id="mbWeek"></select></div>
+            </div>
+            <div class="field"><label for="mbNotes">Facts, dates, or anything to say <span class="hint">(optional)</span></label><textarea id="mbNotes" rows="3" placeholder="e.g., The journal is due Sunday at 11:59 pm. Office hours move to Thursday this week."></textarea></div>
+            <div class="row"><input type="text" id="mbPresetName" placeholder="Name these choices to reuse them" style="flex:1;min-width:160px" autocomplete="off"><button class="btn" id="mbPresetSave" type="button">Save as a preset</button></div>
+            <div class="row split"><span id="mbStatus" class="status"></span>
+              <span class="row"><button class="btn" id="mbStop" type="button" hidden>Stop</button><button class="btn primary big" id="mbGo" type="button">Write message</button></span></div>
+          </section>
+        </div>
+        <div class="col">
+          <section class="panel"><div class="panel-head"><h2>Message</h2></div><div id="mbOut"></div></section>
+          <section class="panel"><div class="panel-head"><h2>Message log</h2><span class="meta" id="mbSavedCount"></span></div>
+            <p class="help">Every message you write here is logged with its date, course, student, channel, purpose, theme, tone, and quote theme.</p>
+            <ul class="list" id="mbSaved"></ul><div id="mbSavedDl"></div>
+            <div class="row"><button class="btn" id="mbLogDl" type="button">Download the log with all details (Excel)</button><span id="mbLogStatus" class="status"></span></div></section>
+        </div>
+      </div>
+    </div>
+
+    <div class="pane" id="fb-talk" hidden>
+      <div class="grid">
+        <div class="col">
+          <section class="panel">
+            <div class="panel-head"><h2>Message to one student</h2><span class="meta">What the student wrote is never saved</span></div>
+            <div class="two">
+              <div class="field"><label for="siKind">Kind of message</label><select id="siKind"></select></div>
+              <div class="field"><label for="siName">Student first name</label><input type="text" id="siName" autocomplete="off" list="rosterNames"></div>
+              <div class="field"><label for="siWhere">Sent by</label><select id="siWhere"><option value="">Not specified</option><option value="email">Email</option><option value="a course message">Course message</option><option value="a discussion board reply">Discussion board reply</option><option value="a comment on their submission">Comment on their submission</option></select></div>
+              <div class="field"><label for="siAssign">About an assignment <span class="hint">(optional)</span></label><select id="siAssign"></select></div>
+            </div>
+            <div class="field"><label for="siIn">What the student wrote <span class="hint">(paste their email, question, or post; leave blank for outreach)</span></label><textarea id="siIn" rows="6"></textarea></div>
+            <div class="field"><label for="siNotes">Your notes and any decision <span class="hint">(optional)</span></label><textarea id="siNotes" rows="3" placeholder="e.g., Extension granted to Friday at noon. Remind them the late penalty applies after that."></textarea></div>
+            <div class="two"><div class="field"><label for="siLen">Length</label>
+              <div class="row"><select id="siLen" style="flex:1"><option value="short">Short (about 60 words)</option><option value="medium" selected>Medium (about 120 words)</option><option value="long">Long (about 220 words)</option></select><input type="number" id="siWords" min="30" max="1500" step="10" placeholder="or words" style="width:110px" aria-label="Or an exact word count"></div></div></div>
+            <div class="inline">
+              <label class="ck"><input type="checkbox" id="siPrior" checked>Use my recent feedback to this student as background</label>
+              <label class="ck"><input type="checkbox" id="siQuote">Add a motivational quote</label>
+            </div>
+            <div id="siOpts"></div>
+            <div class="row split"><span id="siStatus" class="status"></span>
+              <span class="row"><button class="btn" id="siClear" type="button">Clear</button><button class="btn" id="siStop" type="button" hidden>Stop</button><button class="btn primary big" id="siGo" type="button">Write message</button></span></div>
+          </section>
+        </div>
+        <div class="col">
+          <section class="panel"><div class="panel-head"><h2>Message</h2></div><div id="siOut"></div></section>
+          <section class="panel"><div class="panel-head"><h2>Saved student messages</h2><span class="meta" id="siSavedCount"></span></div><ul class="list" id="siSaved"></ul><div id="siSavedDl"></div></section>
+        </div>
+      </div>
+    </div>
+
+    <div class="pane" id="fb-groups" hidden>
+      <div class="grid even">
+        <section class="panel">
+          <div class="panel-head"><h2>Assignment groupings</h2></div>
+          <p class="help">A grouping is any set of work you want to treat together: a unit, a type of assignment, a date range, or a whole course. Tick assignments by hand, or set a rule and the grouping keeps itself up to date. Use groupings for class feedback and for reports.</p>
+          <ul class="list" id="grList"></ul>
+          <div class="row"><button class="btn" id="grNew" type="button">New grouping</button><button class="btn" id="grPerCourse" type="button">One for each course</button><button class="btn" id="grSuggest" type="button">Suggest groupings with Claude</button></div>
+        </section>
+        <section class="panel">
+          <div class="panel-head"><h2 id="grHead">New grouping</h2></div>
+          <div class="field"><label for="grName">Name</label><input type="text" id="grName" autocomplete="off"></div>
+          <div class="optrow"><span class="label">Built by</span>
+            <span class="seg" role="radiogroup" aria-label="How this grouping is built">
+              <input type="radio" name="grMode" id="grModeManual" value="manual" checked><label for="grModeManual">Ticking assignments</label>
+              <input type="radio" name="grMode" id="grModeRule" value="rule"><label for="grModeRule">A rule that updates itself</label>
+            </span></div>
+          <div class="field" id="grManualWrap"><span class="label">Assignments in this grouping</span><div class="checklist" id="grTitles"></div></div>
+          <div id="grRuleWrap" hidden style="display:grid;gap:12px">
+            <div class="field"><label for="grContains">Title or subject contains <span class="hint">(separate several words with commas)</span></label><input type="text" id="grContains" autocomplete="off" placeholder="e.g., journal, discussion"></div>
+            <div class="two">
+              <div class="field"><label for="grCourse">Course</label><select id="grCourse"></select></div>
+              <div class="field"><label for="grFrom">Graded from</label><input type="date" id="grFrom"></div>
+              <div class="field"><label for="grTo">Graded to</label><input type="date" id="grTo"></div>
+            </div>
+          </div>
+          <span class="meta" id="grMatch"></span>
+          <div class="row split"><span id="grStatus" class="status"></span>
+            <span class="row"><button class="btn danger" id="grDel" type="button" hidden>Delete</button><button class="btn primary" id="grSave" type="button">Save grouping</button></span></div>
+        </section>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= EXAM ANALYSIS ================= -->
+  <section class="view" id="v-exams" hidden>
+    <div class="grid">
+      <div class="col">
+        <section class="panel">
+          <div class="panel-head"><h2>1. Exam</h2><span class="meta" id="exMeta"></span></div>
+          <div class="field"><label for="exSel">Saved exams</label>
+            <div class="row"><select id="exSel" style="flex:1;min-width:0"></select><button class="btn" id="exNew" type="button">New</button><button class="btn danger" id="exDel" type="button" hidden>Delete</button></div></div>
+          <div class="field"><label for="exTitle">Exam title</label><input type="text" id="exTitle" autocomplete="off" placeholder="e.g., Exam 1"></div>
+          <div class="drop" id="exQDrop">
+            <p><strong>Questions file</strong><br><span>Excel or CSV with one question per row. Word, PDF, or text also works.</span></p>
+            <button class="btn" id="exQBtn" type="button">Choose file</button>
+            <input type="file" id="exQFile" accept=".xlsx,.xls,.csv,.docx,.pdf,.txt" hidden>
+          </div>
+          <span id="exQStatus" class="status"></span>
+          <div id="exQMap"></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head"><h2>2. Student results <span class="hint">(optional)</span></h2><span class="meta" id="exRMeta"></span></div>
+          <p class="help">One row per student, one column per question. Cells can be 1 and 0, points, or the letter each student chose (if your questions file has the answer key).</p>
+          <div class="drop" id="exRDrop">
+            <p><strong>Results file</strong><br><span>Excel or CSV</span></p>
+            <button class="btn" id="exRBtn" type="button">Choose file</button>
+            <input type="file" id="exRFile" accept=".xlsx,.xls,.csv" hidden>
+          </div>
+          <span id="exRStatus" class="status"></span>
+          <div id="exRMap"></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head"><h2>3. Analyze</h2></div>
+          <div class="two">
+            <div class="field"><label for="exLevel">Education level</label>
+              <select id="exLevel"><option value="">Use the course or setup level</option><option value="bachelor">Bachelor's</option><option value="master">Master's</option><option value="doctoral">Doctoral</option></select></div>
+          </div>
+          <div class="field"><span class="label">Textbooks and references to map topics to</span><div class="checklist" id="exLib"></div>
+            <span class="hint">Only these sources are cited. Chapters are named only when the item's saved contents include them.</span></div>
+          <div class="field"><div class="row split"><span class="label">Map questions to (reporting)</span><span class="fo">For you only</span></div><div class="checklist" id="exMapSrc"></div></div>
+          <div class="row split"><span id="exAStatus" class="status"></span>
+            <span class="row"><button class="btn" id="exAStop" type="button" hidden>Stop</button><button class="btn primary big" id="exAnalyze" type="button">Analyze exam</button></span></div>
+        </section>
+      </div>
+
+      <div class="col">
+        <section class="panel">
+          <div class="panel-head"><h2>Topics</h2><span class="meta" id="exTMeta"></span></div>
+          <div class="tablewrap" id="exTopics"><p class="empty">Load questions, then click Analyze exam. Topics and class performance show here.</p></div>
+          <details id="exQDetails"><summary>Question-by-question detail (for you only)</summary><div class="tablewrap" id="exQTable"></div></details>
+          <details id="exCovDetails"><summary>Objective and Essentials coverage (for you only)</summary><div class="tablewrap" id="exCov"></div></details>
+          <div class="sec">
+            <span class="label">Download the exam analysis · for you only</span>
+            <div class="row"><button class="btn" data-exdl="word" type="button">Word</button><button class="btn" data-exdl="excel" type="button">Excel</button><button class="btn" data-exdl="pdf" type="button">PDF</button><button class="btn" data-exdl="csv" type="button">CSV</button></div>
+            <span id="exDlStatus" class="status"></span>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head"><h2>Study outline for students</h2></div>
+          <div class="two">
+            <div class="field"><label for="exAud">Written for</label>
+              <select id="exAud"><option value="class">The whole class</option><option value="student">One student</option><option value="all">Every student, one each</option></select></div>
+            <div class="field" id="exStudentWrap" hidden><label for="exStudent">Student</label><select id="exStudent"></select></div>
+            <div class="field"><label for="exThresh">Focus on topics below <span class="hint">(% correct)</span></label><input type="number" id="exThresh" min="0" max="100" step="5" value="75"></div>
+          </div>
+          <div class="inline">
+            <label class="ck"><input type="checkbox" id="exRefs" checked>Point to readings</label>
+            <label class="ck"><input type="checkbox" id="exTips" checked>Study strategies</label>
+            <label class="ck"><input type="checkbox" id="exAI">Using AI to study</label>
+            <label class="ck"><input type="checkbox" id="exQuote">Motivational quote</label>
+            <label class="ck"><input type="checkbox" id="exHide" checked>Keep exam questions private</label>
+            <label class="ck"><input type="checkbox" id="exNums">List missed question numbers</label>
+          </div>
+          <div class="field"><label for="exNotes">Anything to add <span class="hint">(optional)</span></label><textarea id="exNotes" rows="2"></textarea></div>
+          <div class="row split"><span id="exOStatus" class="status"></span>
+            <span class="row"><button class="btn" id="exOStop" type="button" hidden>Stop</button><button class="btn primary big" id="exWrite" type="button">Write study outline</button></span></div>
+          <div id="exOut"></div>
+        </section>
+        <section class="panel"><div class="panel-head"><h2>Saved study outlines</h2><span class="meta" id="exSavedCount"></span></div><ul class="list" id="exSaved"></ul><div id="exSavedDl"></div></section>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= ANNOUNCEMENTS ================= -->
+  <section class="view" id="v-announcements" hidden>
+    <div class="grid">
+      <div class="col">
+        <section class="panel">
+          <div class="panel-head"><h2>Announcement</h2><span class="meta" id="anCourse"></span></div>
+          <div id="anNotice" class="banner" hidden></div>
+          <div class="two">
+            <div class="field"><label for="anWeek">Week</label><select id="anWeek"></select></div>
+            <div class="field"><label for="anType">Kind of message</label>
+              <select id="anType">
+                <option value="week">The week ahead</option>
+                <option value="reading">What to focus on in the readings</option>
+                <option value="assignment">Assignment reminder and tips</option>
+                <option value="encourage">Encouragement</option>
+                <option value="examprep">Getting ready for an exam</option>
+                <option value="afterexam">After an exam</option>
+                <option value="welcome">Welcome to the course</option>
+                <option value="custom">Custom (use my notes below)</option>
+              </select></div>
+          </div>
+          <div class="field"><label for="anNotes">Anything to add <span class="hint">(optional)</span></label><textarea id="anNotes" rows="3" placeholder="e.g., Remind them the journal is due Sunday and that questions in my feedback do not need a reply."></textarea></div>
+          <div class="two"><div class="field"><label for="anLen">Length</label>
+            <div class="row"><select id="anLen" style="flex:1"><option value="short">Short (about 120 words)</option><option value="medium" selected>Medium (about 220 words)</option><option value="long">Long (about 400 words)</option></select><input type="number" id="anWords" min="30" max="1500" step="10" placeholder="or words" style="width:110px" aria-label="Or an exact word count"></div></div></div>
+          <div class="inline">
+            <label class="ck"><input type="checkbox" id="anRes" checked>Point to my saved references</label>
+            <label class="ck"><input type="checkbox" id="anTips">Study strategies</label>
+            <label class="ck"><input type="checkbox" id="anAI">Using AI to study</label>
+            <label class="ck"><input type="checkbox" id="anQuote">Motivational quote</label>
+          </div>
+          <div class="field" id="anLibWrap"><span class="label">References to draw on</span><div class="checklist" id="anLib"></div></div>
+          <div id="anOpts"></div>
+          <div class="row split"><span id="anStatus" class="status"></span>
+            <span class="row"><button class="btn" id="anStop" type="button" hidden>Stop</button><button class="btn" id="anAll" type="button">Draft every week</button><button class="btn primary big" id="anGo" type="button">Write announcement</button></span></div>
+        </section>
+      </div>
+      <div class="col">
+        <section class="panel"><div class="panel-head"><h2>Message</h2></div><div id="anOut"></div></section>
+        <section class="panel"><div class="panel-head"><h2>Saved announcements</h2><span class="meta" id="anSavedCount"></span></div><ul class="list" id="anSaved"></ul><div id="anSavedDl"></div></section>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= REPORTS ================= -->
+  <section class="view" id="v-reports" hidden>
+    <div class="grid">
+      <div class="col">
+        <section class="panel">
+          <div class="panel-head"><h2>Report</h2><span class="fo">For you and your department</span></div>
+          <div class="two">
+            <div class="field"><label for="rpScope">Report on</label>
+              <select id="rpScope"><option value="assignment">One assignment</option><option value="grouping">An assignment grouping</option><option value="course" selected>A course</option><option value="program">The whole program (curriculum maps)</option></select></div>
+            <div class="field"><label for="rpPick" id="rpPickLab">Course</label><select id="rpPick"></select></div>
+          </div>
+          <div class="field"><label for="rpExam">Include an exam <span class="hint">(optional)</span></label><select id="rpExam"></select></div>
+          <div class="inline">
+            <label class="ck"><input type="checkbox" id="rpNames">Include a row for each student</label>
+            <label class="ck"><input type="checkbox" id="rpInteg">Include integrity screen counts</label>
+          </div>
+          <div class="sec">
+            <div class="row split"><h3 class="h">Map to objectives, competencies, standards, and exam blueprints</h3><span class="fo">For you only</span></div>
+            <div class="checklist" id="rpMapSrc"></div>
+            <div class="row split"><span id="rpMapStatus" class="status"></span><span class="row"><button class="btn" id="rpXwalk" type="button">Crosswalk course objectives</button><button class="btn" id="rpMap" type="button">Map assignments</button></span></div>
+          </div>
+          <div class="sec"><span class="label">Sections to include</span><div class="inline" id="rpSections"></div></div>
+          <div class="sec">
+            <div class="row split"><h3 class="h">Written summary or message</h3><span class="row"><select id="rpNarrKind" style="max-width:230px" aria-label="What to write"><option value="summary">Summary for the department</option><option value="email">Cover email to send with it</option><option value="talking">Talking points for a meeting</option><option value="selfstudy">Self-study paragraph</option><option value="students">Note to students</option></select><button class="btn" id="rpNarr" type="button">Write with Claude</button></span></div>
+            <textarea id="rpNarrText" rows="8" placeholder="Optional. A short narrative for your department: what students did well, common gaps, and what you will change."></textarea>
+            <span id="rpNarrStatus" class="status"></span>
+          </div>
+          <div class="sec">
+            <span class="label">Download this report</span>
+            <div class="row"><button class="btn" data-rpdl="word" type="button">Word</button><button class="btn" data-rpdl="excel" type="button">Excel</button><button class="btn" data-rpdl="pdf" type="button">PDF</button><button class="btn" data-rpdl="csv" type="button">CSV</button></div>
+            <span id="rpDlStatus" class="status"></span>
+          </div>
+        </section>
+      </div>
+      <div class="col">
+        <section class="panel"><div class="panel-head"><h2 id="rpTitle">Outcomes</h2><span class="meta" id="rpMeta"></span></div><div id="rpView" style="display:grid;gap:18px"></div></section>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= LIBRARY ================= -->
+  <section class="view" id="v-library" hidden>
+    <div class="subtabs" role="tablist" aria-label="Library" data-tabs="lb">
+      <button type="button" data-sub="courses">Courses and syllabi</button>
+      <button type="button" data-sub="items">Textbooks, standards, and exam blueprints</button>
+      <button type="button" data-sub="rosters">Rosters</button>
+    </div>
+
+    <div class="pane" id="lb-courses">
+      <section class="panel">
+        <div class="panel-head"><h2>Course</h2><span id="coStatus" class="status"></span></div>
+        <div class="field"><label for="coSel">Saved courses</label>
+          <div class="row"><select id="coSel" style="flex:1;min-width:0"></select><button class="btn" id="coNew" type="button">New</button><button class="btn" id="coDup" type="button">Duplicate</button><button class="btn danger" id="coDel" type="button" hidden>Delete</button></div></div>
+        <div class="two">
+          <div class="field"><label for="coName">Course name</label><input type="text" id="coName" autocomplete="off" placeholder="e.g., Principles of Psychopharmacology"></div>
+          <div class="field"><label for="coCode">Course number <span class="hint">(optional)</span></label><input type="text" id="coCode" autocomplete="off"></div>
+          <div class="field"><label for="coTerm">Term <span class="hint">(optional)</span></label><input type="text" id="coTerm" autocomplete="off" placeholder="e.g., Fall 2026"></div>
+          <div class="field"><label for="coProgram">Program <span class="hint">(optional)</span></label><input type="text" id="coProgram" autocomplete="off" placeholder="e.g., PMHNP" list="programNames"><datalist id="programNames"></datalist></div>
+          <div class="field"><label for="coLevel">Education level</label>
+            <select id="coLevel"><option value="">Not set</option><option value="bachelor">Bachelor's</option><option value="master">Master's</option><option value="doctoral">Doctoral</option></select></div>
+        </div>
+        <div class="field">
+          <div class="row split"><label for="coSyl">Syllabus</label>
+            <span class="row"><span id="coSylCount" class="meta"></span><button class="btn link" id="coSylBtn" type="button">Upload syllabus</button><input type="file" id="coSylFile" accept=".docx,.pdf,.txt,.md" hidden></span></div>
+          <textarea id="coSyl" rows="5" placeholder="Upload the syllabus (Word, PDF, or text) or paste it here."></textarea>
+          <div class="row"><button class="btn primary" id="coSmart" type="button">Read everything with Claude</button><button class="btn" id="coReadWeeks" type="button">Read the weekly outline</button><button class="btn" id="coReadObj" type="button">Pull the course objectives</button><span id="coSylStatus" class="status"></span></div>
+        </div>
+        <div class="field">
+          <div class="row split"><label for="coObj">Course objectives</label><span class="row"><button class="btn link" id="coObjBtn" type="button">Upload objectives</button><input type="file" id="coObjFile" accept=".docx,.pdf,.txt,.md" hidden></span></div>
+          <textarea id="coObj" rows="5" placeholder="One objective per line."></textarea>
+        </div>
+        <div class="field">
+          <label for="coComp">Clinical competencies <span class="hint">(optional, one per line)</span></label>
+          <textarea id="coComp" rows="4" placeholder="e.g., Performs a comprehensive psychiatric evaluation across the lifespan."></textarea>
+        </div>
+        <div class="field">
+          <div class="row split"><span class="label">Weekly outline</span><button class="btn link" id="coAddWeek" type="button">Add a week</button></div>
+          <div class="tablewrap"><table class="data weeks"><thead><tr><th>Week</th><th>Topic</th><th>Readings and materials</th><th>Due</th><th></th></tr></thead><tbody id="coWeeks"></tbody></table></div>
+        </div>
+        <div class="field"><label for="coNotes">Notes about this course <span class="hint">(optional, used when writing messages)</span></label><textarea id="coNotes" rows="2"></textarea></div>
+        <div id="coSmartOut"></div>
+        <div class="row split"><span class="row"><button class="btn" id="coAddDoc" type="button">Add another document for this course</button><span class="hint">Reload a new syllabus at any time: upload it, read it again, and save.</span></span><button class="btn primary" id="coSave" type="button">Save course</button></div>
+      </section>
+    </div>
+
+    <div class="pane" id="lb-items" hidden>
+      <div class="grid even">
+        <section class="panel">
+          <div class="panel-head"><h2>Saved materials</h2><span class="meta" id="lbCount"></span></div>
+          <div class="field"><label for="lbFilter">Show</label>
+            <select id="lbFilter"><option value="">Everything</option><option value="textbook">Textbooks</option><option value="reference">References and articles</option><option value="objectives">Objectives and outcomes</option><option value="framework">Standards and exam blueprints</option><option value="other">Other</option></select></div>
+          <ul class="list" id="lbList"></ul>
+<p class="help">Starters are included for the AACN Essentials (2026 edition), the ANCC PMHNP-BC outline, CCNE standards, NONPF, AANPCB, and NCLEX. The first two list domain names only and the rest are empty. Open any of them, paste or upload the official document, and save. When a new edition comes out, open the item and click "Start a new edition": the old one is kept as retired and is no longer mapped to.</p>
+        </section>
+        <section class="panel">
+          <div class="panel-head"><h2 id="lbHead">Add material</h2><span id="lbStatus" class="status"></span></div>
+          <div class="two">
+            <div class="field"><label for="lbType">Type</label>
+              <select id="lbType"><option value="textbook">Textbook</option><option value="reference">Reference or article</option><option value="objectives">Objectives or outcomes</option><option value="framework">Standard or exam blueprint</option><option value="other">Other</option></select></div>
+            <div class="field"><label for="lbScope">Use for</label><select id="lbScope"></select></div>
+            <div class="field"><label for="lbCat">Kind of standard</label><select id="lbCat"><option value="other">Not a standard</option><option value="competency">Competencies and essentials</option><option value="accreditation">Accreditation standards</option><option value="certification">Certification exam blueprint</option><option value="licensure">Licensure exam plan</option><option value="program">Program or course outcomes</option></select></div>
+            <div class="field"><label for="lbVersion">Edition, year, or effective date</label><input type="text" id="lbVersion" autocomplete="off" placeholder="e.g., 2026 edition"></div>
+          </div>
+          <div class="field"><label for="lbTitle">Title</label><input type="text" id="lbTitle" autocomplete="off" placeholder="e.g., Stahl's Essential Psychopharmacology (5th ed.)"></div>
+          <div class="field"><label for="lbDetail">Authors, edition, or citation <span class="hint">(optional)</span></label><input type="text" id="lbDetail" autocomplete="off"></div>
+          <div class="field">
+            <div class="row split"><label for="lbText">Contents <span class="hint">(optional)</span></label><span class="row"><span id="lbTextCount" class="meta"></span><button class="btn link" id="lbTidy" type="button">Clean up with Claude</button><button class="btn link" id="lbFileBtn" type="button">Upload or replace file</button><input type="file" id="lbFile" accept=".docx,.pdf,.txt,.md,.xlsx,.xls,.csv" hidden></span></div>
+            <textarea id="lbText" rows="8" placeholder="For a textbook, paste the table of contents. For objectives or standards, paste or upload the full text."></textarea>
+            <span class="hint">Topics are matched to chapters only when the chapters appear here. Without contents, only the title is cited.</span>
+          </div>
+          <div class="inline"><label class="ck"><input type="checkbox" id="lbAlways">Always use this for every request it applies to</label><label class="ck"><input type="checkbox" id="lbRetired">Retired edition (keep for records, do not map to it)</label></div>
+          <div class="row split"><span class="row"><button class="btn" id="lbNew" type="button">New</button><button class="btn" id="lbNewEd" type="button" hidden>Start a new edition</button><button class="btn danger" id="lbDel" type="button" hidden>Delete</button></span><button class="btn primary" id="lbSave" type="button">Save material</button></div>
+        </section>
+      </div>
+    </div>
+
+    <div class="pane" id="lb-rosters" hidden>
+      <section class="panel">
+        <div class="panel-head"><h2>Class roster</h2><span class="meta" id="roMeta"></span></div>
+        <div id="roNotice" class="banner" hidden>Choose or create a course first. A roster belongs to one course.</div>
+        <p class="help">Upload the roster for the working course as Excel or CSV. You choose which columns to keep. Keep only what feedback needs: names, and a team if you grade group work. Student ID numbers and email addresses are not needed. Check your university's policy on student records before uploading.</p>
+        <div class="drop" id="roDrop">
+          <p><strong>Roster file</strong><br><span>Excel or CSV, one row per student</span></p>
+          <button class="btn" id="roBtn" type="button">Choose file</button>
+          <input type="file" id="roFile" accept=".xlsx,.xls,.csv" hidden>
+        </div>
+        <span id="roStatus" class="status"></span>
+        <div id="roMap"></div>
+        <div class="tablewrap" id="roTable"></div>
+        <div class="row"><button class="btn danger" id="roDel" type="button" hidden>Delete this roster</button></div>
+      </section>
+    </div>
+  </section>
+
+  <!-- ================= SETUP ================= -->
+  <section class="view" id="v-setup" hidden>
+    <div class="grid even">
+      <div class="col">
+        <section class="panel">
+          <div class="panel-head"><h2>Saved setups</h2><span id="suStatus" class="status"></span></div>
+          <p class="help">A setup is your whole feedback voice: length, tone, challenge level, emphasis, extras, level, sign-off, writing sample, and standing instructions. Save as many as you like, such as one for RN-to-BSN ethics and one for PMHNP clinical courses, and switch between them here or on the feedback page.</p>
+          <ul class="list" id="suList"></ul>
+          <div class="row"><input type="text" id="suName" placeholder="Name for the current setup" style="flex:1;min-width:160px" autocomplete="off"><button class="btn primary" id="suSave" type="button">Save current setup</button></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head"><h2>Preferences</h2></div>
+          <div class="two">
+            <div class="field"><label for="suStart">Open the app on</label>
+              <select id="suStart"><option value="home">Home</option><option value="feedback">Courses and Assignments</option><option value="exams">Exam Analysis</option><option value="announcements">Announcements</option><option value="reports">Reports and Outcomes</option><option value="library">Library</option></select></div>
+            <div class="field"><label for="suTheme">Appearance</label>
+              <select id="suTheme"><option value="auto">Match my device</option><option value="light">Light</option><option value="dark">Dark</option></select></div>
+            <div class="field"><label for="muTitle">Name shown at the top</label><input type="text" id="muTitle" autocomplete="off" placeholder="Faculty - toolbox"></div>
+          </div>
+          <div class="field"><span class="label">Menu: rename, show or hide, and reorder</span><div id="muList" style="display:grid;gap:8px"></div></div>
+          <div class="field"><label for="suFocus">Your own "Emphasize" choices <span class="hint">(one per line, as Name: what to look for)</span></label>
+            <textarea id="suFocus" rows="3" placeholder="e.g., Psychopharmacology: accurate mechanisms, monitoring, and boxed warnings"></textarea></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head"><h2>My message types</h2><span id="mtStatus" class="status"></span></div>
+          <p class="help">Save your own kinds of message. Each one shows up under "Kind of message" for class feedback, announcements, or both.</p>
+          <ul class="list" id="mtList"></ul>
+          <div class="two">
+            <div class="field"><label for="mtName">Name</label><input type="text" id="mtName" autocomplete="off" placeholder="e.g., Clinical pearls from this week"></div>
+            <div class="field"><label for="mtWhere">Use for</label><select id="mtWhere"><option value="both">Everywhere</option><option value="class">Class feedback</option><option value="announce">Announcements</option><option value="talk">Student messages</option></select></div>
+          </div>
+          <div class="field"><label for="mtText">What this message should do</label><textarea id="mtText" rows="3" placeholder="e.g., Pull three clinical pearls from what students wrote this week and end with one question for next week."></textarea></div>
+          <div class="row split"><span class="row"><button class="btn" id="mtNew" type="button">New</button><button class="btn danger" id="mtDel" type="button" hidden>Delete</button></span><button class="btn primary" id="mtSave" type="button">Save message type</button></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head"><h2>Motivational quotes</h2><span id="quStatus" class="status"></span></div>
+          <p class="help">When you tick "Add a motivational quote," Claude picks the best fit from this list and copies it exactly. Review these and add your own favorites.</p>
+          <div id="quList" style="display:grid;gap:8px"></div>
+          <div class="row"><button class="btn" id="quAdd" type="button">Add a quote</button><button class="btn primary" id="quSave" type="button">Save quotes</button></div>
+          <label class="ck"><input type="checkbox" id="quClaude">Let Claude suggest a quote that is not on my list (verify the wording and source before posting)</label>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head"><h2>Study guidance text</h2></div>
+          <div class="field"><label for="suStrat">Study strategies students should hear</label>
+            <textarea id="suStrat" rows="6"></textarea>
+            <span class="hint">The starting text follows the learning-techniques review by Dunlosky and colleagues (2013). Edit it to say what you believe.</span></div>
+          <div class="field"><label for="suAI">Using AI to study <span class="hint">(leave blank to use the wording for each level)</span></label>
+            <textarea id="suAI" rows="4"></textarea></div>
+          <div class="row"><button class="btn link" id="suStratReset" type="button">Reset strategies to the starting text</button></div>
+          <div class="field"><label for="suMsgSample">An example of a class message you wrote</label>
+            <textarea id="suMsgSample" rows="7" placeholder="Paste a message you are proud of. Tick 'Model it on my example message' when writing, and Claude follows its structure and energy."></textarea></div>
+          <div class="field"><label for="suClosingLine">My closing line <span class="hint">(used word for word when you tick "My closing line")</span></label>
+            <input type="text" id="suClosingLine" autocomplete="off"></div>
+        </section>
+      </div>
+
+      <div class="col">
+        <section class="panel">
+          <div class="panel-head"><h2>Export, import, and share a setup</h2><span id="shStatus" class="status"></span></div>
+          <p class="help">Export makes one file with no student data. Send it to a colleague, or keep it as a template. To use it, they open their own copy of this app, come to this page, and choose Import. Ask the owner to share the app with them from its page on Claude.</p>
+          <div class="inline">
+            <label class="ck"><input type="checkbox" id="shVoice" checked>Voice and saved setups</label>
+            <label class="ck"><input type="checkbox" id="shAssign" checked>Assignments and groupings</label>
+            <label class="ck"><input type="checkbox" id="shCourses" checked>Courses and syllabi</label>
+            <label class="ck"><input type="checkbox" id="shLib" checked>Library materials</label>
+            <label class="ck"><input type="checkbox" id="shExams">Exams (questions only)</label>
+          </div>
+          <div class="row"><button class="btn primary" id="shExport" type="button">Export setup file</button><button class="btn" id="shImportBtn" type="button">Import a setup file</button><input type="file" id="shImport" accept=".json,application/json" hidden></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head"><h2>Back up and restore</h2><span id="backupStatus" class="status"></span></div>
+          <p class="help">A full backup includes everything, including rosters, feedback history, and exam results. Keep it somewhere approved for student records. Restore also accepts a "Back up library" file from the Student Feedback Desk.</p>
+          <div class="row"><button class="btn" id="backupBtn" type="button">Download full backup</button><button class="btn" id="restoreBtn" type="button">Restore from a backup</button><input type="file" id="restoreFile" accept=".json,application/json" hidden></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head"><h2>Import Feedback Desk history</h2><span id="hiStatus" class="status"></span></div>
+          <p class="help">In the Student Feedback Desk, open Feedback history and click Download Excel. Choose that file here to bring the feedback, scores, and notes into this app.</p>
+          <div class="row"><button class="btn" id="hiBtn" type="button">Choose the Excel file</button><input type="file" id="hiFile" accept=".xlsx,.xls" hidden></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head"><h2>End of term clean-up</h2><span id="clStatus" class="status"></span></div>
+          <p class="help">Removes student data only: rosters, feedback history, student results inside exams, and saved messages written to one student. Your assignments, courses, library, and setups stay.</p>
+          <div class="row"><button class="btn danger" id="clBtn" type="button">Remove student data</button></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head"><h2>Privacy</h2></div>
+          <ul class="steps" style="list-style:disc">
+            <li>Student papers are read to write feedback and are never saved.</li>
+            <li>Rosters, feedback, scores, and exam results are saved privately to your account. A colleague you share the app with sees only their own data.</li>
+            <li>Integrity estimates and objective or Essentials mappings are for you only. They never go into text written for students.</li>
+            <li>Plagiarism and AI percentages are estimates from the writing itself. They are not evidence.</li>
+          </ul>
+        </section>
+      </div>
+    </div>
+  </section>
+</div>

@@ -1,0 +1,15 @@
+:root{--paper:#EDF0F5;--surface:#fff;--ink:#17202C;--muted:#5B6576;--line:#DCE1E8;--accent:#2E49AE;--mast:#14233F;--bad:#AE3434;--good:#23704F}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 "Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background-color:var(--paper);background-image:radial-gradient(rgba(23,32,44,.09) 1px,transparent 1.2px);background-size:22px 22px}
+.wrap{max-width:900px;margin:0 auto;padding:28px 18px 60px;display:grid;gap:18px}.narrow{max-width:440px}
+.mast{background:var(--mast);color:#F3F6FB;border-radius:14px;padding:22px 26px;display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center}
+.mast h1{font:600 26px/1.2 Literata,Georgia,serif;margin:0}.mast a{color:#AAB7D0}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px;display:grid;gap:14px;box-shadow:0 10px 26px -14px rgba(20,35,63,.22)}
+h2{font:600 19px/1.25 Literata,Georgia,serif;margin:0}label{font-weight:600;font-size:13px;display:grid;gap:6px}
+input,select{font:inherit;padding:9px 11px;border:1px solid var(--line);border-radius:6px;background:#FAFBFC;color:var(--ink);width:100%}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+button{font:inherit;font-weight:600;cursor:pointer;border:1px solid var(--line);background:#fff;border-radius:6px;padding:8px 14px;color:var(--ink)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}button.danger{color:var(--bad)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}.row>label{flex:1;min-width:170px}
+.msg{font-size:13.5px;min-height:1.4em}.msg.err{color:var(--bad)}.msg.ok{color:var(--good)}.help{color:var(--muted);font-size:13.5px;margin:0}
+.tablebox{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:8px 10px 8px 0;border-bottom:1px solid var(--line);vertical-align:middle}th{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+td .act{display:flex;flex-wrap:wrap;gap:6px}td button{padding:5px 10px;font-size:13px}.off{opacity:.55}

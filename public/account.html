@@ -1,0 +1,14 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/shell.css"><title>Your password</title></head><body><div class="wrap narrow">
+<div class="mast"><h1>Your password</h1><a href="/">Back to the app</a></div>
+<form class="panel" id="f"><h2 id="h">Change your password</h2><p class="help" id="first" hidden>Welcome. Pick your own password before you start.</p>
+<label>Current password<input type="password" id="cur" autocomplete="current-password" required></label>
+<label>New password (10 or more characters)<input type="password" id="nx" autocomplete="new-password" minlength="10" required></label>
+<label>New password again<input type="password" id="nx2" autocomplete="new-password" minlength="10" required></label>
+<button class="primary" type="submit">Save password</button><div class="msg" id="msg" role="alert"></div></form></div>
+<script>
+if (new URLSearchParams(location.search).get("first")) document.getElementById("first").hidden = false;
+document.getElementById("f").addEventListener("submit", async (e) => { e.preventDefault(); const msg = document.getElementById("msg"); msg.className = "msg err";
+  if (nx.value !== nx2.value){ msg.textContent = "The two new passwords do not match."; return; }
+  const r = await fetch("/api/password", { method: "POST", headers: { "Content-Type": "application/json", "X-Requested-With": "ft" }, body: JSON.stringify({ current: cur.value, next: nx.value }) }); const j = await r.json().catch(() => ({}));
+  if (r.status === 401){ location.href = "/login"; return; } if (!r.ok){ msg.textContent = j.error || "Could not save."; return; } msg.className = "msg ok"; msg.textContent = "Saved. Taking you to the app."; setTimeout(() => location.href = "/", 700); });
+</script></body></html>

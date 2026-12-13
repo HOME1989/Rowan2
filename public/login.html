@@ -1,0 +1,12 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/shell.css"><title>Sign in</title></head><body><div class="wrap narrow">
+<div class="mast"><h1 id="appName">Faculty toolbox</h1></div>
+<form class="panel" id="f"><h2>Sign in</h2>
+<label>Email<input type="email" id="email" autocomplete="username" required></label>
+<label>Password<input type="password" id="password" autocomplete="current-password" required></label>
+<button class="primary" type="submit">Sign in</button><div class="msg err" id="msg" role="alert"></div>
+<p class="help">No account? Ask the person who runs this site to add you.</p></form></div>
+<script>
+document.getElementById("f").addEventListener("submit", async (e) => { e.preventDefault(); const msg = document.getElementById("msg"); msg.textContent = "";
+  try { const r = await fetch("/api/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: email.value, password: password.value }) }); const j = await r.json();
+    if (!r.ok){ msg.textContent = j.error || "Could not sign in."; return; } location.href = j.mustChange ? "/account?first=1" : "/"; } catch { msg.textContent = "Could not reach the site. Check your connection."; } });
+</script></body></html>

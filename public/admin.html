@@ -1,0 +1,27 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/shell.css"><title>People</title></head><body><div class="wrap">
+<div class="mast"><h1>People who can use this site</h1><a href="/">Back to the app</a></div>
+<form class="panel" id="add"><h2>Add a person</h2>
+<div class="row"><label>Name<input id="name" autocomplete="off"></label><label>Email<input type="email" id="email" autocomplete="off" required></label></div>
+<div class="row"><label>Starter password (10 or more characters)<input id="pw" autocomplete="off" minlength="10" required></label><label>Can they add people too?<select id="role"><option value="user">No, regular user</option><option value="admin">Yes, admin</option></select></label><button type="button" id="gen">Make a password for me</button></div>
+<div class="row"><button class="primary" type="submit">Add this person</button><span class="msg" id="msg" role="alert"></span></div>
+<p class="help">Tell the person their email and starter password yourself, by phone or in person. The site makes them pick a new password the first time they sign in. Each person sees only their own saved work.</p></form>
+<div class="panel"><h2>Everyone</h2><div class="tablebox"><table><thead><tr><th>Name</th><th>Email</th><th>Type</th><th>Last sign-in</th><th>Actions</th></tr></thead><tbody id="rows"></tbody></table></div><span class="msg" id="msg2" role="alert"></span></div></div>
+<script>
+const $ = (s) => document.querySelector(s);
+const api = async (m, u, b) => { const r = await fetch(u, { method: m, headers: { "Content-Type": "application/json", "X-Requested-With": "ft" }, body: b ? JSON.stringify(b) : undefined }); if (r.status === 401){ location.href = "/login"; throw new Error("signed out"); } const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || "Request failed"); return j; };
+const say = (el, t, ok) => { el.className = "msg " + (ok ? "ok" : "err"); el.textContent = t; };
+const makePw = () => { const a = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789"; const v = crypto.getRandomValues(new Uint32Array(14)); return [...v].map(x => a[x % a.length]).join(""); };
+$("#gen").addEventListener("click", () => { $("#pw").value = makePw(); });
+async function load(){ const { users } = await api("GET", "/api/admin/users"); const tb = $("#rows"); tb.replaceChildren();
+  for (const u of users){ const tr = document.createElement("tr"); if (!u.active) tr.className = "off"; const td = (t) => { const c = document.createElement("td"); c.textContent = t; tr.append(c); return c; };
+    td(u.name || ""); td(u.email); td((u.role === "admin" ? "Admin" : "User") + (u.active ? "" : " (turned off)")); td(u.lastLogin ? new Date(u.lastLogin).toLocaleDateString() : "Never");
+    const c = td(""); const box = document.createElement("div"); box.className = "act"; c.append(box);
+    const btn = (t, fn, cls) => { const b = document.createElement("button"); b.type = "button"; b.textContent = t; if (cls) b.className = cls; b.addEventListener("click", async () => { try { await fn(); await load(); } catch (e){ say($("#msg2"), e.message); } }); box.append(b); };
+    btn("New password", async () => { const p = makePw(); await api("PATCH", "/api/admin/users/" + u.id, { password: p }); say($("#msg2"), "New starter password for " + u.email + ": " + p + "  (write it down now; it is not shown again)", true); });
+    btn(u.active ? "Turn off" : "Turn on", () => api("PATCH", "/api/admin/users/" + u.id, { active: !u.active }));
+    btn(u.role === "admin" ? "Make regular user" : "Make admin", () => api("PATCH", "/api/admin/users/" + u.id, { role: u.role === "admin" ? "user" : "admin" }));
+    btn("Delete", async () => { if (confirm("Delete " + u.email + " and all of their saved work? This cannot be undone.")) await api("DELETE", "/api/admin/users/" + u.id); }, "danger");
+    tb.append(tr); } }
+$("#add").addEventListener("submit", async (e) => { e.preventDefault(); try { await api("POST", "/api/admin/users", { name: $("#name").value, email: $("#email").value, password: $("#pw").value, role: $("#role").value }); say($("#msg"), "Added. Give them this starter password: " + $("#pw").value, true); $("#name").value = $("#email").value = $("#pw").value = ""; await load(); } catch (err){ say($("#msg"), err.message); } });
+load().catch(e => say($("#msg2"), e.message));
+</script></body></html>

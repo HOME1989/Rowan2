@@ -1,0 +1,10 @@
+{
+  "appName": "Faculty toolbox",
+  "tagline": "Student feedback, exam analysis, weekly messages, and course reports in one place, written in your voice.",
+  "aiModel": "claude-sonnet-5-5",
+  "aiMaxWords": 3000,
+  "aiRequestsPerUserPerDay": 300,
+  "stayLoggedInDays": 14,
+  "allowedEmailEndings": [],
+  "helpContact": ""
+}
